@@ -1,0 +1,64 @@
+# =====================================================================
+#  hospital-data-quality-pipeline  -  .gitignore
+#
+#  Este repositorio contiene UNICAMENTE codigo y datos sinteticos
+#  generados al vuelo. Ningun archivo de datos entra al historial.
+#  Reforzado por scripts/hooks/pre-commit.
+# =====================================================================
+
+# --- Datos: nunca versionar ------------------------------------------
+uploads/
+outputs/
+*.dbf
+*.DBF
+*.dbt
+*.DBT
+*.fpt
+*.FPT
+*.cdx
+*.CDX
+*.xlsx
+*.xls
+*.xlsm
+*.csv
+*.mdb
+*.accdb
+~$*
+
+# --- Entornos y bytecode ---------------------------------------------
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# --- Build -----------------------------------------------------------
+build/
+dist/
+
+# --- Web local (Flask) -----------------------------------------------
+instance/
+flask_session/
+*.sqlite3
+*.db
+
+# --- Secretos y configuracion local ----------------------------------
+.env
+*.key
+*.pem
+config.local.*
+
+# --- IDE / SO / temporales -------------------------------------------
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
+*.log
+logs/
+tmp/
+temp/
+*.bak

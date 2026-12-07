@@ -1,0 +1,108 @@
+#!/bin/sh
+#
+# pre-commit - hospital-data-quality-pipeline
+#
+# Aborta el commit si el staging contiene archivos de datos, artefactos de
+# build, secretos, archivos anomalamente grandes, o texto que figure en la
+# lista local de terminos prohibidos.
+#
+# Activacion (una vez por clon):
+#     git config core.hooksPath scripts/hooks
+#
+# Bypass de emergencia (usar solo con criterio): git commit --no-verify
+#
+
+PATRON='(^|/)(uploads|outputs|build|dist|\.venv|venv|__pycache__|instance|flask_session|logs)/|\.(dbf|DBF|dbt|DBT|fpt|FPT|cdx|CDX|xlsx|xls|xlsm|csv|mdb|accdb|sqlite3|db|key|pem|log|bak)$|(^|/)\.env$|(^|/)~\$'
+
+STAGED=$(git diff --cached --name-only --diff-filter=ACMR)
+
+# --- Guardia 1: rutas y extensiones prohibidas ---------------------------
+BLOQUEADOS=$(printf '%s\n' "$STAGED" | grep -E "$PATRON")
+
+if [ -n "$BLOQUEADOS" ]; then
+    echo ""
+    echo "=========================================================="
+    echo " COMMIT ABORTADO - archivos prohibidos en el staging"
+    echo "=========================================================="
+    printf '%s\n' "$BLOQUEADOS" | sed 's/^/   x  /'
+    echo ""
+    echo " Este repo solo admite codigo. Para sacarlos del staging:"
+    echo "     git restore --staged <archivo>"
+    echo ""
+    exit 1
+fi
+
+# --- Guardia 2: tamano ---------------------------------------------------
+LIMITE=2097152   # 2 MB
+GRANDES=""
+
+for f in $STAGED; do
+    [ -f "$f" ] || continue
+    size=$(wc -c < "$f" | tr -d ' ')
+    if [ "$size" -gt "$LIMITE" ]; then
+        GRANDES="${GRANDES}   x  $f ($((size / 1024)) KB)
+"
+    fi
+done
+
+if [ -n "$GRANDES" ]; then
+    echo ""
+    echo "=========================================================="
+    echo " COMMIT ABORTADO - archivos mayores a 2 MB"
+    echo "=========================================================="
+    printf '%s' "$GRANDES"
+    echo ""
+    echo " Este repo solo debe contener codigo. Un archivo de este"
+    echo " tamano casi siempre es un dataset o un binario."
+    echo ""
+    exit 1
+fi
+
+# --- Guardia 3: terminos prohibidos --------------------------------------
+# La lista vive FUERA del repo (por defecto ~/.hdq-denylist): un termino por
+# linea, sin distinguir mayusculas. Si estuviera versionada, publicaria
+# exactamente lo que intenta evitar. Las lineas vacias y las que empiezan
+# con # se ignoran.
+DENYLIST="${HDQ_DENYLIST:-$HOME/.hdq-denylist}"
+
+if [ ! -f "$DENYLIST" ]; then
+    echo ""
+    echo " AVISO: no existe $DENYLIST; se omite la guardia de terminos."
+    echo ""
+else
+    PATRONES=$(mktemp)
+    grep -v -e '^[[:space:]]*$' -e '^[[:space:]]*#' "$DENYLIST" \
+        | tr -d '\r' > "$PATRONES"
+    if [ -s "$PATRONES" ]; then
+        HALLADOS=$(git diff --cached -U0 --diff-filter=ACMR \
+            | grep -E '^\+' | grep -v -E '^\+\+\+ ' \
+            | grep -i -F -c -f "$PATRONES")
+        if [ "$HALLADOS" -gt 0 ]; then
+            echo ""
+            echo "=========================================================="
+            echo " COMMIT ABORTADO - terminos prohibidos en el contenido"
+            echo "=========================================================="
+            echo " $HALLADOS linea(s) agregadas contienen un termino de"
+            echo " $DENYLIST"
+            echo ""
+            echo " Archivos afectados:"
+            for f in $STAGED; do
+                [ -f "$f" ] || continue
+                if git diff --cached -U0 -- "$f" | grep -E '^\+' \
+                        | grep -v -E '^\+\+\+ ' \
+                        | grep -q -i -F -f "$PATRONES"; then
+                    echo "   x  $f"
+                fi
+            done
+            echo ""
+            echo " El termino no se imprime a proposito: esta salida puede"
+            echo " terminar en un log compartido."
+            echo ""
+            rm -f "$PATRONES"
+            exit 1
+        fi
+    fi
+    rm -f "$PATRONES"
+fi
+
+exit 0
