@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  {% if demo %}
+  <div class="aviso" role="note">
+    <strong>Demostración con datos de prueba.</strong>
+    Esta instancia es solo para evaluar la herramienta. No subas bases con datos
+    reales de pacientes. Usa la base sintética de ejemplo que acompaña al proyecto.
+  </div>
+  {% endif %}
+
+  <h1>Validar una base</h1>
+  <p class="sub">Elige el tipo, indica el periodo y adjunta el archivo. El programa
+    aplica las reglas y te devuelve el Excel corregido con su hoja de resumen.</p>
+
+  <form action="{{ url_for('procesar_web') }}" method="post" enctype="multipart/form-data">
+    <div class="grid">
+      <div class="field">
+        <label for="tipo">Tipo de base</label>
+        <select id="tipo" name="tipo" required>
+          {% for t in tipos %}
+          <option value="{{ t }}">{{ t|capitalize }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="periodo">Periodo (AAAAMM)</label>
+        <input id="periodo" name="periodo" type="text" inputmode="numeric"
+               pattern="\d{6}" placeholder="202507" maxlength="6" required>
+        <small>Año y mes, sin espacios. Ej.: 202507 = julio 2025.</small>
+      </div>
+
+      <div class="field">
+        <label for="fecha_procesamiento">Fecha de procesamiento <span class="opt">(opcional)</span></label>
+        <input id="fecha_procesamiento" name="fecha_procesamiento" type="date">
+        <small>Solo es la etiqueta del resumen. Si la dejas vacía, se usa la fecha de hoy.</small>
+      </div>
+
+      <div class="field">
+        <label for="fuzzy">Umbral fuzzy <span class="opt">(opcional)</span></label>
+        <input id="fuzzy" name="fuzzy" type="number" step="0.01" min="0" max="1" value="0.85">
+        <small>Sensibilidad para asumir campos con nombres parecidos.</small>
+      </div>
+    </div>
+
+    <div class="field file">
+      <label for="base">Archivo(s) de base <span class="req">*</span></label>
+      <input id="base" name="base" type="file" accept=".dbf,.xlsx,.xlsm" multiple required>
+      <small>Puedes seleccionar varios a la vez: se combinan en una sola base y se
+        validan juntos. Formatos: .dbf o .xlsx.</small>
+    </div>
+
+    <details class="avanzado">
+      <summary>Opciones avanzadas</summary>
+      <div class="field file">
+        <label for="esperado">Archivo esperado para verificar <span class="opt">(opcional)</span></label>
+        <input id="esperado" name="esperado" type="file" accept=".xlsx,.xlsm">
+        <small>Si adjuntas una salida de referencia, se compara celda por celda.</small>
+      </div>
+      <div class="field check">
+        <label><input type="checkbox" name="conservar_horas_obs">
+          Conservar horas acompañantes (solo emergencias)</label>
+        <small>Por defecto, al limpiar una fecha de observación se vacía su hora (RE008).</small>
+      </div>
+    </details>
+
+    <button class="btn" type="submit">Procesar</button>
+  </form>
+</section>
+{% endblock %}

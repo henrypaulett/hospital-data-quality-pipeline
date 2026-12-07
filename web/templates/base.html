@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Validador SEEM{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="{{ url_for('index') }}">
+        <span class="brand-mark">SEEM</span>
+        <span class="brand-text">Validador de bases hospitalarias</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    {% with mensajes = get_flashed_messages() %}
+      {% if mensajes %}
+        <div class="alert" role="alert">
+          {% for m in mensajes %}<p>{{ m }}</p>{% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="wrap foot">
+    Uso local · Emergencias y Egresos · SEEM
+  </footer>
+</body>
+</html>
