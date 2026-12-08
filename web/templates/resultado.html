@@ -12,7 +12,18 @@
   <p class="meta">Periodo <strong>{{ resumen.periodo }}</strong> ·
      Fecha de procesamiento <strong>{{ resumen.fecha_proc.date() }}</strong></p>
 
-  <a class="btn" href="{{ url_for('descargar', nombre=out_name) }}">Descargar {{ out_visible }}</a>
+  <div class="acciones">
+    <a class="btn" href="{{ url_for('descargar', nombre=out_name) }}">Descargar {{ out_visible }}</a>
+    {% if dev %}
+    <a class="btn secundario" href="{{ url_for('descargar', nombre=dev_name) }}">
+      Descargar devolución por establecimiento (.zip)</a>
+    {% endif %}
+  </div>
+  {% if dev %}
+  <small class="nota">Devolución: {{ dev.establecimientos }} establecimiento(s) con
+    {{ dev.registros_observados }} registro(s) observados. Un .xlsx por establecimiento
+    con la fila completa, sus observaciones y el número de fila de origen.</small>
+  {% endif %}
 
   {% if verif %}
     <div class="verif {{ 'ok' if verif.ok else 'fail' }}">

@@ -245,7 +245,8 @@ def test_procesar_usa_nombres_unicos_en_el_servidor(entorno):
             "tipo": "emergencias", "periodo": "202507",
             "base": (io.BytesIO(entrada.read_bytes()), "demo.xlsx"),
         }, content_type="multipart/form-data")
-        nombres += _enlaces(r.get_data(as_text=True), "/descargar/")
+        nombres += [e for e in _enlaces(r.get_data(as_text=True), "/descargar/")
+                    if e.endswith(".xlsx")]
     assert len(nombres) == 2 and nombres[0] != nombres[1]
     assert all(n.endswith("__202507_EMERGENCIAS_Output.xlsx") for n in nombres)
 

@@ -32,6 +32,7 @@ from werkzeug.utils import secure_filename
 
 from validador_seem import dbf
 from validador_seem.core import CONFIG, escribir_salida, procesar, verificar
+from validador_seem.devolucion import generar_devolucion
 from validador_seem.sintetico import generar
 
 
@@ -71,6 +72,7 @@ MIMETYPES = {
     ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     ".dbf": "application/x-dbf",
     ".txt": "text/plain; charset=utf-8",
+    ".zip": "application/zip",
 }
 
 app = Flask(__name__,
@@ -209,6 +211,12 @@ def procesar_web():
         out_name = _nombre_unico(f"{periodo}_{tipo.upper()}_Output.xlsx")
         out_path = OUTPUT_DIR / out_name
         escribir_salida(str(out_path), trama, dicc, filas, resumen, campos_fecha)
+        # Devolución por establecimiento: solo si hay registros observados.
+        dev_name = _nombre_unico(f"{periodo}_{tipo.upper()}_devolucion.zip")
+        dev = generar_devolucion(tipo, periodo, trama, dicc, filas, resumen,
+                                 OUTPUT_DIR / dev_name)
+        if dev is None:
+            dev_name = None
     except Exception as e:  # noqa: BLE001
         _limpiar_trabajo(*base_paths, esperado_path)
         flash(f"Ocurrió un error al procesar: {e}")
@@ -230,7 +238,8 @@ def procesar_web():
 
     return render_template("resultado.html", resumen=resumen, tipo=tipo,
                            out_name=out_name,
-                           out_visible=_nombre_visible(out_name), verif=verif)
+                           out_visible=_nombre_visible(out_name), verif=verif,
+                           dev=dev, dev_name=dev_name)
 
 
 @app.route("/descargar/<path:nombre>")
