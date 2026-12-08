@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Resultado de la conversión · Validador SEEM{% endblock %}
+{% block content %}
+<section class="card">
+  {% if detenido %}
+    <h1>Conversión detenida</h1>
+    <div class="verif fail">
+      <strong>El conversor se detuvo y no entregó ningún archivo.</strong>
+      <p class="motivo">{{ detenido }}</p>
+    </div>
+    <p class="sub">El conversor falla de forma ruidosa a propósito: prefiere no
+      entregar nada antes que entregar un archivo dudoso.</p>
+  {% else %}
+    <h1>Resultado — {{ res.sentido }}</h1>
+
+    {% if res.modo == "escritura" %}
+      {% if res.ok %}
+        <div class="verif ok"><strong>Round-trip verificado.</strong> El .dbf se releyó
+          y coincide celda por celda con lo que se quiso escribir. Apto para entrega.</div>
+      {% else %}
+        <div class="verif fail"><strong>Round-trip fallido.</strong> El .dbf releído no
+          coincide con lo que se quiso escribir. El archivo se borró y no se entrega.</div>
+      {% endif %}
+    {% else %}
+      {% if res.ok %}
+        <div class="verif ok"><strong>Lectura sin hallazgos graves.</strong></div>
+      {% elif res.forzada %}
+        <div class="verif fail"><strong>{{ res.n_graves }} hallazgo(s) grave(s).</strong>
+          El .xlsx se escribió igual porque marcaste forzar la salida. Revisa el
+          reporte antes de usarlo.</div>
+      {% else %}
+        <div class="verif fail"><strong>{{ res.n_graves }} hallazgo(s) grave(s).</strong>
+          No se entrega el .xlsx, solo el reporte. Si ya sabes lo que estás mirando,
+          puedes forzar la salida en las opciones avanzadas.</div>
+      {% endif %}
+    {% endif %}
+
+    <div class="totales">
+      <div class="tot"><span class="num">{{ res.registros }}</span>Registros</div>
+      <div class="tot"><span class="num chico">{{ res.codificacion }}</span>Codificación</div>
+      <div class="tot"><span class="num chico">{{ res.estado }}</span>Establecimientos</div>
+    </div>
+    <p class="meta">Trama <strong>{{ res.trama }}</strong></p>
+
+    <div class="acciones">
+      {% if res.salida %}
+        <a class="btn" href="{{ url_for('convertir_descargar', nombre=res.salida) }}">
+          Descargar {{ salida_visible }}</a>
+      {% endif %}
+      <a class="btn secundario" href="{{ url_for('convertir_descargar', nombre=reporte) }}">
+        Descargar reporte (.txt)</a>
+    </div>
+    <small class="nota">Cada archivo se borra del servidor al descargarlo. Lo que no
+      descargues se borra a los 30 minutos.</small>
+
+    <h2>Reporte</h2>
+    <p class="sub">Solo nombres de campo, tipos, longitudes y conteos: el reporte nunca
+      contiene valores de celdas, así que se puede imprimir y compartir.</p>
+    <pre class="reporte">{{ res.texto }}</pre>
+
+    {% if res.volcado %}
+    <details class="avanzado">
+      <summary>Volcado hexadecimal: cabecera y descriptores</summary>
+      <p class="sub">Sin registros, porque contienen valores. Para revisar registros a
+        mano: <code>python -m validador_seem.dbf volcado archivo.dbf</code></p>
+      <pre class="reporte">{{ res.volcado }}</pre>
+    </details>
+    {% endif %}
+  {% endif %}
+
+  <a class="link" href="{{ url_for('convertir') }}">← Convertir otro archivo</a>
+</section>
+{% endblock %}

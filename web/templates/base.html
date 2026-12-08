@@ -11,8 +11,14 @@
     <div class="wrap">
       <a class="brand" href="{{ url_for('index') }}">
         <span class="brand-mark">SEEM</span>
-        <span class="brand-text">Validador de bases hospitalarias</span>
+        <span class="brand-text">Calidad de datos hospitalarios</span>
       </a>
+      <nav class="nav">
+        <a href="{{ url_for('index') }}"
+           class="{{ 'activo' if request.endpoint in ('index', 'procesar_web') }}">Validar</a>
+        <a href="{{ url_for('convertir') }}"
+           class="{{ 'activo' if request.endpoint == 'convertir' }}">Convertir .dbf</a>
+      </nav>
     </div>
   </header>
 
@@ -29,7 +35,7 @@
   </main>
 
   <footer class="wrap foot">
-    Uso local · Emergencias y Egresos · SEEM
+    Procesamiento local · Ningún archivo se conserva · Emergencias y Egresos · SEEM
   </footer>
 </body>
 </html>

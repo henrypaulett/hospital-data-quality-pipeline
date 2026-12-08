@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Convertir .dbf · Validador SEEM{% endblock %}
+{% block content %}
+<section class="card">
+  {% if demo %}
+  <div class="aviso" role="note">
+    <strong>Demostración con datos de prueba.</strong>
+    Esta instancia es solo para evaluar la herramienta. No subas bases con datos
+    reales de pacientes. Usa el ejemplo sintético.
+  </div>
+  {% endif %}
+
+  <h1>Convertir .dbf ↔ .xlsx</h1>
+  <p class="sub">Sube un <strong>.dbf</strong> para pasarlo a Excel, o un
+    <strong>.xlsx</strong> para escribir el .dbf de entrega. El sentido sale de la
+    extensión. Un .dbf solo se entrega si, al releerlo, coincide celda por celda
+    con lo que se quiso escribir.</p>
+
+  <form action="{{ url_for('convertir') }}" method="post" enctype="multipart/form-data">
+    <div class="field file">
+      <label for="archivo">Archivo</label>
+      <input id="archivo" name="archivo" type="file" accept=".dbf,.xlsx,.xlsm">
+      <small>.dbf → .xlsx con reporte de lectura · .xlsx → .dbf dBASE III, cp850
+        declarada, con verificación round-trip.</small>
+    </div>
+
+    <details class="avanzado">
+      <summary>Opciones avanzadas</summary>
+      <div class="grid">
+        <div class="field">
+          <label for="trama">Trama</label>
+          <select id="trama" name="trama">
+            <option value="">Detectar por firma de campos</option>
+            <option value="egresos">Egresos</option>
+            <option value="emergencias">Emergencias</option>
+          </select>
+          <small>En el ejemplo sintético, elige qué trama generar.</small>
+        </div>
+
+        <div class="field">
+          <label for="destino">Corte por destinatario</label>
+          <select id="destino" name="destino">
+            <option value="">Según el sentido (lectura: recepción · escritura: minsa)</option>
+            {% for d in destinos %}
+            <option value="{{ d }}">{{ d }}</option>
+            {% endfor %}
+          </select>
+          <small>Define qué establecimientos se esperan en la base.</small>
+        </div>
+
+        <div class="field">
+          <label for="sin_actividad">Establecimientos sin actividad <span class="opt">(opcional)</span></label>
+          <input id="sin_actividad" name="sin_actividad" type="text"
+                 placeholder="0099000002, 0099000003">
+          <small>Códigos RENIPRESS que informaron no tener actividad: se reportan
+            como ausencia informada, no como falta.</small>
+        </div>
+
+        <div class="field">
+          <label for="forzar_codificacion">Página de códigos <span class="opt">(solo .dbf)</span></label>
+          <select id="forzar_codificacion" name="forzar_codificacion">
+            <option value="">Detectar por archivo</option>
+            <option value="cp850">Forzar cp850</option>
+            <option value="cp1252">Forzar cp1252</option>
+          </select>
+          <small>Forzar omite la detección. Usar solo con evidencia.</small>
+        </div>
+      </div>
+
+      <div class="field check">
+        <label><input type="checkbox" name="encabezado_plano">
+          Encabezados planos en el .xlsx (RENIPRESS en vez de RENIPRESS,C,10)</label>
+      </div>
+      <div class="field check">
+        <label><input type="checkbox" name="forzar_salida">
+          Escribir el .xlsx aunque la lectura tenga hallazgos graves</label>
+        <small>Por defecto, si la lectura encuentra hallazgos graves no se entrega
+          el .xlsx, solo el reporte.</small>
+      </div>
+    </details>
+
+    <div class="acciones">
+      <button class="btn" type="submit" name="accion" value="convertir">Convertir</button>
+      <button class="btn secundario" type="submit" name="accion" value="ejemplo">
+        Generar ejemplo sintético</button>
+    </div>
+    <small class="nota">El ejemplo arma una base de 200 registros ficticios, la escribe
+      a .dbf y te muestra el reporte. Descarga ese .dbf y súbelo para probar la
+      lectura.</small>
+  </form>
+</section>
+{% endblock %}
