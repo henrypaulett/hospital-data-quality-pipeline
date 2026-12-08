@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest>=8
+# Oraculo independiente del lector .dbf en los tests. No lo usa la herramienta.
+dbfread>=2.0
