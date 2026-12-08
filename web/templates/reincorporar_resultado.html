@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Resultado de la reincorporación · Validador SEEM{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Reincorporación — {{ tipo|capitalize }}</h1>
+
+  <div class="totales">
+    <div class="tot"><span class="num">{{ res.cambios }}</span>Cambios en la bitácora</div>
+    <div class="tot"><span class="num">{{ res.observaciones_antes }}</span>Observaciones antes</div>
+    <div class="tot"><span class="num">{{ res.observaciones_despues }}</span>Observaciones después</div>
+  </div>
+
+  <div class="acciones">
+    <a class="btn" href="{{ url_for('descargar', nombre=salida) }}">Descargar {{ salida_visible }}</a>
+  </div>
+  <small class="nota">El consolidado nuevo trae la hoja <strong>Bitacora</strong> con el valor
+    anterior y el nuevo de cada celda. Esa hoja no llega al .dbf de entrega; si envías este
+    .xlsx a otro destinatario, retírala antes.</small>
+
+  <h2>Archivos de corrección</h2>
+  {% for a in res.archivos %}
+  <div class="lectura {{ 'fail' if a.estado == 'rechazado' else 'ok' }}">
+    <strong>{{ a.archivo }}</strong> · {{ a.modo }} · <strong>{{ a.estado }}</strong>
+    {% if a.motivo %}<p>{{ a.motivo }}</p>{% endif %}
+    {% if a.modo == 'devolución corregida' and a.estado != 'rechazado' %}
+      <p>{{ a.celdas }} celda(s) corregidas en {{ a.filas_corregidas }} fila(s).</p>
+      {% if a.rechazadas %}
+        <p><strong>Filas rechazadas:</strong></p>
+        <ul class="lista">{% for fila, motivo in a.rechazadas %}<li>Fila {{ fila }}: {{ motivo }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% if a.identidad %}
+        <p><strong>Para revisar</strong> (cambió un identificador del paciente):</p>
+        <ul class="lista">{% for fila, campo in a.identidad %}<li>Fila {{ fila }}: {{ campo }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% if a.descartadas_por_base %}
+        <p>{{ a.descartadas_por_base }} fila(s) descartadas: el establecimiento envió su
+          base completa en esta misma pasada.</p>
+      {% endif %}
+    {% endif %}
+    {% if a.modo == 'base completa' and a.estado == 'aplicado' %}
+      <p>{{ a.renipress }}: {{ a.eliminadas }} fila(s) reemplazadas por {{ a.agregadas }}.</p>
+    {% endif %}
+  </div>
+  {% endfor %}
+
+  <h2>Observaciones por establecimiento</h2>
+  <table class="tabla">
+    <thead><tr><th>Establecimiento</th><th class="right">Antes</th><th class="right">Después</th></tr></thead>
+    <tbody>
+      {% for e in res.por_establecimiento %}
+      <tr><td>{{ e.establecimiento }}</td><td class="right">{{ e.antes }}</td>
+          <td class="right">{{ e.despues }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="sub">Para ver el detalle de lo que queda, lleva el consolidado nuevo a
+    <a href="{{ url_for('index') }}">Validar</a> y genera la devolución otra vez.</p>
+
+  <a class="link" href="{{ url_for('reincorporar_web') }}">← Reincorporar otras correcciones</a>
+</section>
+{% endblock %}

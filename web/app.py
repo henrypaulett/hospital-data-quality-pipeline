@@ -33,6 +33,7 @@ from werkzeug.utils import secure_filename
 from validador_seem import dbf
 from validador_seem.core import CONFIG, escribir_salida, procesar, verificar
 from validador_seem.devolucion import generar_devolucion
+from validador_seem.reincorporacion import ErrorReincorporacion, reincorporar
 from validador_seem.sintetico import generar
 
 
@@ -433,3 +434,59 @@ def convertir_descargar(nombre):
         flash("El archivo ya no está disponible. Vuelve a convertirlo.")
         return redirect(url_for("convertir"))
     return respuesta
+
+
+# =========================================================================== #
+# Reincorporar
+# =========================================================================== #
+@app.route("/reincorporar", methods=["GET", "POST"])
+def reincorporar_web():
+    if request.method == "GET":
+        return render_template("reincorporar.html", tipos=list(CONFIG.keys()),
+                               demo=DEMO)
+
+    tipo = (request.form.get("tipo") or "").strip()
+    periodo = (request.form.get("periodo") or "").strip()
+    origen = (request.form.get("origen") or "").strip()
+    renombrado = request.form.get("aceptar_renombrado") == "on"
+    consolidado = request.files.get("consolidado")
+    correcciones = [f for f in request.files.getlist("correcciones") if f and f.filename]
+
+    if tipo not in CONFIG:
+        flash("Selecciona un tipo de base válido.")
+        return redirect(url_for("reincorporar_web"))
+    if not re.fullmatch(r"\d{6}", periodo):
+        flash("El periodo debe tener formato AAAAMM (por ejemplo 202507).")
+        return redirect(url_for("reincorporar_web"))
+    if not consolidado or not consolidado.filename:
+        flash("Adjunta el consolidado que validaste (.xlsx).")
+        return redirect(url_for("reincorporar_web"))
+    if not correcciones:
+        flash("Adjunta al menos un archivo de corrección.")
+        return redirect(url_for("reincorporar_web"))
+
+    ruta_cons = _guardar(consolidado)
+    rutas_corr = []
+    for f in correcciones:
+        r = _guardar(f)
+        # Conserva el nombre visible: es el que figura en la bitácora.
+        rutas_corr.append(r)
+    nombre_salida = _nombre_unico(
+        f"{Path(consolidado.filename).stem}_reincorporado.xlsx")
+    try:
+        res = reincorporar(tipo, periodo, ruta_cons, rutas_corr,
+                           OUTPUT_DIR / nombre_salida, origen=origen,
+                           aceptar_renombrado=renombrado,
+                           nombre_consolidado=Path(consolidado.filename).name)
+    except (ErrorReincorporacion, dbf.ErrorDBF) as e:
+        flash(f"No se pudo reincorporar: {e}")
+        return redirect(url_for("reincorporar_web"))
+    except Exception as e:  # noqa: BLE001
+        flash(f"Ocurrió un error al reincorporar: {type(e).__name__}: {e}")
+        return redirect(url_for("reincorporar_web"))
+    finally:
+        _limpiar_trabajo(ruta_cons, *rutas_corr)
+
+    return render_template("reincorporar_resultado.html", res=res, tipo=tipo,
+                           salida=nombre_salida,
+                           salida_visible=_nombre_visible(nombre_salida))

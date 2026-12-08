@@ -2,8 +2,8 @@
 
 Calidad de datos para las bases mensuales de egresos y emergencias
 hospitalarias del sistema SEEM (Perú): conversor `.dbf` propio, validador de
-reglas y devolución de observaciones por establecimiento, con interfaz web
-local.
+reglas, devolución de observaciones por establecimiento y reincorporación de
+correcciones con bitácora, con interfaz web local.
 
 [![tests](https://github.com/henrypaulett/hospital-data-quality-pipeline/actions/workflows/tests.yml/badge.svg)](https://github.com/henrypaulett/hospital-data-quality-pipeline/actions/workflows/tests.yml)
 &nbsp;Python 3.10–3.13 · Solo datos sintéticos · Todos los derechos reservados
@@ -31,9 +31,11 @@ built for that process.
 - **A documented incident.** A detection rule that looked airtight failed in
   production and was replaced by a statistical criterion.
 - **Rule-based validator** with per-facility return packages, so each
-  facility receives only its own flagged rows.
+  facility receives only its own flagged rows, and a **reintegration step**
+  that applies their corrections cell by cell, with an audit log of every
+  change, then re-validates.
 
-Flask web UI, CLI, 87 tests, CI on Python 3.10–3.13. Design decisions are
+Flask web UI, CLI, 105 tests, CI on Python 3.10–3.13. Design decisions are
 written up in [`docs/decisiones/`](docs/decisiones/) (Spanish).
 
 **Try it:** `pip install -r requirements.txt && python run.py`, open
@@ -73,6 +75,12 @@ también lo que encontró la lectura.
 observados: la fila completa, sus observaciones y el número de fila de
 origen, listo para enviar a quien debe corregirlo.
 
+**Reincorporar.** Aplica lo que devuelve cada establecimiento (la devolución
+corregida o su base completa) sobre el consolidado: solo las celdas que
+cambiaron, con controles para no corregir la fila o el archivo equivocados.
+Cada cambio queda en una hoja **Bitacora** con el valor anterior y el nuevo, y
+la base se revalida al terminar.
+
 <img src="docs/img/validador.png" alt="Resultado del validador con la devolución por establecimiento y la lectura del .dbf" width="560">
 
 ## Probarlo en dos minutos
@@ -102,6 +110,8 @@ python -m validador_seem.dbf escribir demo.xlsx          # .xlsx -> .dbf, con ro
 python -m validador_seem.dbf leer demo.dbf               # .dbf -> .xlsx, con reporte
 python -m validador_seem.dbf volcado demo.dbf            # volcado hexadecimal anotado
 python cli.py --tipo emergencias --periodo 202507 --input demo.dbf --devolucion
+python -m validador_seem.reincorporacion --tipo emergencias --periodo 202507 \
+    --consolidado consolidado.xlsx --correccion hospital_b_corregido.xlsx --origen "correo"
 ```
 
 ## Decisiones de ingeniería
@@ -144,6 +154,11 @@ con el contexto, las alternativas descartadas y los tests que la verifican.
   Datos y establecimientos ficticios, sin red, nada se conserva en el
   servidor, reportes sin valores, y un hook que bloquea términos reales desde
   una lista que vive fuera del repositorio.
+- **[009 — Reincorporar correcciones con bitácora.](docs/decisiones/009-reincorporacion-con-bitacora.md)**
+  La corrección se compara contra el valor ajustado que recibió el
+  establecimiento, para que los ajustes automáticos no se registren como
+  correcciones suyas. La bitácora, con valores anteriores, vive dentro del
+  consolidado: tiene su misma sensibilidad y nunca llega al `.dbf`.
 
 ## Arquitectura
 
@@ -153,6 +168,8 @@ flowchart LR
     L --> V["core.py<br/>reglas de validación"]
     V --> S["Excel marcado<br/>+ hoja de resumen"]
     V --> D["devolucion.py<br/>un .xlsx por establecimiento"]
+    D -.->|el establecimiento corrige| C["reincorporacion.py<br/>celdas corregidas + bitácora"]
+    C -.->|revalida| V
     X[".xlsx consolidado"] --> W["dbf.py<br/>escritor dBASE III cp850"]
     W --> R{"round-trip<br/>celda por celda"}
     R -->|coincide| O[".dbf de entrega"]
@@ -164,11 +181,12 @@ validador_seem/
 ├── dbf.py          diccionario de trama, lector y escritor .dbf, round-trip, volcado
 ├── core.py         reglas de validación y salida Excel; lee .dbf con dbf.py
 ├── devolucion.py   .zip con un .xlsx de observados por establecimiento
+├── reincorporacion.py  correcciones al consolidado, con bitácora y revalidación
 └── sintetico.py    generador de bases ficticias con errores sembrados
-web/                interfaz Flask: Validar y Convertir .dbf
+web/                interfaz Flask: Validar, Convertir .dbf y Reincorporar
 cli.py              validador por línea de comandos
 run.py              servidor local
-tests/              87 tests; tests/referencia/ guarda el .dbf de referencia
+tests/              105 tests; tests/referencia/ guarda el .dbf de referencia
 docs/decisiones/    documentos de decisión
 ```
 
@@ -183,7 +201,7 @@ pip install -r requirements-dev.txt
 pytest -v
 ```
 
-87 tests, todos sobre datos sintéticos. Cubren:
+105 tests, todos sobre datos sintéticos. Cubren:
 
 - **el lector:** las dos páginas de códigos, con y sin declaración; el
   encoding mixto real y el falso; relleno nulo; Visual FoxPro; cabeceras
@@ -193,6 +211,9 @@ pytest -v
   idéntica byte a byte;
 - **el archivo de referencia:** offsets calculados desde el diccionario y
   comparación contra el volcado revisado;
+- **la reincorporación:** el ciclo completo validar → devolver → corregir →
+  reincorporar, cada control, la bitácora acumulada y que la bitácora no
+  llegue al `.dbf`;
 - **las reglas, la devolución y la web**, incluido el ciclo de vida de los
   archivos y que ningún reporte contenga valores de celdas.
 
@@ -207,9 +228,6 @@ necesita Flask y openpyxl.
   entre campos distintos del diccionario (0,941). La decisión es
   reemplazarlo por un catálogo de alias en el código ([006](docs/decisiones/006-reglas-en-codigo.md));
   falta armar el catálogo.
-- **Reincorporación de correcciones.** La devolución ya incluye el número de
-  fila de origen, pero reincorporar lo que el establecimiento corrige todavía
-  se hace a mano, sin registro de qué cambió.
 - **Compuerta estructural sobre `.xlsx`.** Las verificaciones estructurales
   (longitudes, tipos, truncamiento en origen) corren al leer un `.dbf`; sobre
   un `.xlsx` de entrada no corren.
