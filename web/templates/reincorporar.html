@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Reincorporar correcciones · Validador SEEM{% endblock %}
+{% block content %}
+<section class="card">
+  {% if demo %}
+  <div class="aviso" role="note">
+    <strong>Demostración con datos de prueba.</strong>
+    No subas bases con datos reales de pacientes.
+  </div>
+  {% endif %}
+
+  <h1>Reincorporar correcciones</h1>
+  <p class="sub">Sube el consolidado que validaste y las correcciones que devolvió cada
+    establecimiento. Se aplican solo las celdas que cambiaron, cada cambio queda en una
+    hoja <strong>Bitacora</strong> del consolidado nuevo, y la base se revalida al final.</p>
+
+  <form action="{{ url_for('reincorporar_web') }}" method="post" enctype="multipart/form-data">
+    <div class="grid">
+      <div class="field">
+        <label for="tipo">Tipo de base</label>
+        <select id="tipo" name="tipo" required>
+          {% for t in tipos %}<option value="{{ t }}">{{ t|capitalize }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="periodo">Periodo (AAAAMM)</label>
+        <input id="periodo" name="periodo" type="text" inputmode="numeric"
+               pattern="\d{6}" placeholder="202507" maxlength="6" required>
+      </div>
+    </div>
+
+    <div class="field file">
+      <label for="consolidado">Consolidado <span class="req">*</span></label>
+      <input id="consolidado" name="consolidado" type="file" accept=".xlsx,.xlsm" required>
+      <small>El mismo .xlsx que validaste: es al que apuntan los FILA_ORIGEN de la
+        devolución. Si ya lo reincorporaste antes, usa el consolidado nuevo: la bitácora
+        se acumula.</small>
+    </div>
+
+    <div class="field file">
+      <label for="correcciones">Correcciones <span class="req">*</span></label>
+      <input id="correcciones" name="correcciones" type="file" accept=".xlsx,.xlsm,.dbf"
+             multiple required>
+      <small><strong>Devolución corregida:</strong> el archivo _observados.xlsx editado; se
+        ubica cada fila por FILA_ORIGEN. <strong>Base completa:</strong> un .xlsx o .dbf
+        de un solo establecimiento; reemplaza todas sus filas.</small>
+    </div>
+
+    <div class="field">
+      <label for="origen">Origen de las correcciones <span class="opt">(opcional)</span></label>
+      <input id="origen" name="origen" type="text"
+             placeholder="Correo del 05/12, responsable de estadística">
+      <small>Queda en la bitácora. Si las correcciones vienen de orígenes distintos,
+        reincorpóralas en pasadas sucesivas.</small>
+    </div>
+
+    <div class="field check">
+      <label><input type="checkbox" name="aceptar_renombrado">
+        La base fue renombrada: aplicar aunque el archivo de origen no coincida</label>
+      <small>Por defecto, una devolución cuyo ARCHIVO_ORIGEN no es el nombre de este
+        consolidado no se aplica, para no corregir el archivo equivocado.</small>
+    </div>
+
+    <button class="btn" type="submit">Reincorporar</button>
+  </form>
+</section>
+{% endblock %}
