@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h1>Resultado — {{ tipo|capitalize }}</h1>
+
+  <div class="totales">
+    <div class="tot"><span class="num">{{ resumen.total_registro }}</span>Errores de registro</div>
+    <div class="tot"><span class="num">{{ resumen.total_formato }}</span>Errores de formato</div>
+    <div class="tot"><span class="num">{{ resumen.total_ajustes }}</span>Ajustes realizados</div>
+  </div>
+
+  <p class="meta">Periodo <strong>{{ resumen.periodo }}</strong> ·
+     Fecha de procesamiento <strong>{{ resumen.fecha_proc.date() }}</strong></p>
+
+  <a class="btn" href="{{ url_for('descargar', nombre=out_name) }}">Descargar {{ out_name }}</a>
+
+  {% if verif %}
+    <div class="verif {{ 'ok' if verif.ok else 'fail' }}">
+      {% if verif.error %}
+        <strong>Verificación:</strong> no se pudo comparar ({{ verif.error }}).
+      {% elif verif.ok %}
+        <strong>Verificación OK:</strong> coincide celda por celda con el esperado
+        {% if verif.cosmeticas %}({{ verif.cosmeticas }} diferencias cosméticas esperadas en OBSERVACIONES){% endif %}.
+      {% else %}
+        <strong>Verificación:</strong> {{ verif.n_difs }} diferencia(s)
+        (+{{ verif.cosmeticas }} cosméticas). Primeras:
+        <ul>
+          {% for hoja, coord, esp, gen in verif.difs %}
+            <li>[{{ hoja }}!{{ coord }}] esperado={{ esp }} · generado={{ gen }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {% if resumen.conteo_registro %}
+  <h2>Detalle de errores de registro</h2>
+  <table class="tabla">
+    <thead><tr><th>Error</th><th class="right">Cantidad</th></tr></thead>
+    <tbody>
+      {% for nombre, cant in resumen.conteo_registro %}
+      <tr><td>{{ nombre }}</td><td class="right">{{ cant }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  <div class="cols">
+    <div>
+      <h2>Errores de formato</h2>
+      <ul class="lista">
+        {% for m in resumen.detalle_formato %}<li>{{ m }}</li>{% else %}<li>Ninguno</li>{% endfor %}
+      </ul>
+    </div>
+    <div>
+      <h2>Ajustes realizados</h2>
+      <ul class="lista">
+        {% for m in resumen.detalle_ajustes %}<li>{{ m }}</li>{% else %}<li>Ninguno</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  {% if resumen.asunciones %}
+  <h2>Asunciones de campos</h2>
+  <ul class="lista">
+    {% for a in resumen.asunciones %}<li>{{ a }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+
+  <a class="link" href="{{ url_for('index') }}">← Validar otra base</a>
+</section>
+{% endblock %}
