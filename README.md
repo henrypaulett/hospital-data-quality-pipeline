@@ -40,6 +40,11 @@ python -m validador_seem.sintetico --tipo emergencias --periodo 202507 --filas 5
 python run.py        # interfaz web en http://127.0.0.1:5000
 ```
 
+La interfaz tiene dos páginas: **Validar** aplica las reglas a una o varias
+bases, y **Convertir .dbf** pasa un `.dbf` a Excel o escribe el `.dbf` de
+entrega desde un `.xlsx`, con su reporte. Si no tienes un `.dbf` a mano, el
+botón **Generar ejemplo sintético** arma uno para probar las dos direcciones.
+
 Conversor `.dbf` por línea de comandos:
 
 ```bash

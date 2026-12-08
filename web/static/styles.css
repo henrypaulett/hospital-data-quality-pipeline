@@ -34,7 +34,8 @@ h1 { margin: 0 0 6px; font-size: 1.5rem; }
 h2 { margin: 24px 0 8px; font-size: 1.05rem; }
 .sub { color: var(--muted); margin: 0 0 22px; }
 
-.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 20px; }
+select { max-width: 100%; }
 .field { display: flex; flex-direction: column; margin-bottom: 16px; }
 .field.file, .field.check { grid-column: 1 / -1; }
 label { font-weight: 600; font-size: .92rem; margin-bottom: 6px; }
@@ -91,3 +92,25 @@ small { color: var(--muted); font-size: .82rem; margin-top: 5px; }
 .aviso { background: #fff4e5; border: 1px solid #f0c48a; color: #8a5000;
          padding: 12px 16px; border-radius: 8px; margin-bottom: 22px;
          font-size: .9rem; line-height: 1.5; }
+
+/* --- Navegación ----------------------------------------------------------- */
+.topbar .wrap { display: flex; align-items: center; justify-content: space-between;
+                gap: 16px; flex-wrap: wrap; }
+.nav { display: flex; gap: 6px; }
+.nav a { color: #fff; text-decoration: none; font-weight: 600; font-size: .92rem;
+         padding: 6px 12px; border-radius: 6px; opacity: .85; }
+.nav a:hover { opacity: 1; background: rgba(255,255,255,.10); }
+.nav a.activo { opacity: 1; background: rgba(255,255,255,.18); }
+
+/* --- Conversor ------------------------------------------------------------ */
+.acciones { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 4px 0 6px; }
+.btn.secundario { background: #fff; color: var(--acc); border: 1px solid var(--acc); }
+.nota { display: block; margin-top: 8px; }
+.motivo { margin: 8px 0 0; font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+          font-size: .85rem; white-space: pre-wrap; }
+.tot .num.chico { font-size: 1.05rem; padding: 8px 0 6px; }
+pre.reporte { background: #f7f9fb; border: 1px solid var(--line); border-radius: 8px;
+              padding: 14px; overflow-x: auto; font-size: .78rem; line-height: 1.45;
+              font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .85em;
+       background: #f0f4f7; padding: 1px 5px; border-radius: 4px; }

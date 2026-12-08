@@ -12,7 +12,7 @@
   <p class="meta">Periodo <strong>{{ resumen.periodo }}</strong> ·
      Fecha de procesamiento <strong>{{ resumen.fecha_proc.date() }}</strong></p>
 
-  <a class="btn" href="{{ url_for('descargar', nombre=out_name) }}">Descargar {{ out_name }}</a>
+  <a class="btn" href="{{ url_for('descargar', nombre=out_name) }}">Descargar {{ out_visible }}</a>
 
   {% if verif %}
     <div class="verif {{ 'ok' if verif.ok else 'fail' }}">
