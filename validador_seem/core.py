@@ -222,7 +222,10 @@ def a_int(v):
 # =========================================================================== #
 # Lectura de entrada (.dbf / .xlsx) -> (headers, filas de valores)
 # =========================================================================== #
-def leer_xlsx(ruta):
+def leer_xlsx(ruta, con_filas=False):
+    """(headers, datos) del primer libro. Con `con_filas`, agrega el número de
+    fila de Excel de cada registro: las filas vacías se saltan, así que la
+    posición en `datos` no sirve para ubicar el registro en el archivo."""
     wb = load_workbook(ruta, read_only=True, data_only=True)
     ws = wb[wb.sheetnames[0]]
     it = ws.iter_rows(values_only=True)
@@ -230,12 +233,15 @@ def leer_xlsx(ruta):
     while headers and headers[-1] is None:
         headers.pop()
     ncol = len(headers)
-    datos = []
-    for r in it:
+    datos, numeros = [], []
+    for nro, r in enumerate(it, start=2):        # la fila 1 es el encabezado
         if r is None or all(c is None for c in r):
             continue
         datos.append(list(r[:ncol]) + [None] * (ncol - len(r)))
+        numeros.append(nro)
     wb.close()
+    if con_filas:
+        return [str(h) for h in headers], datos, numeros
     return [str(h) for h in headers], datos
 
 
@@ -248,7 +254,7 @@ def _trama_desde_dbf(field):
     return f"{field.name},{t},{field.length}"
 
 
-def leer_dbf(ruta):
+def leer_dbf(ruta, con_filas=False):
     from dbfread import DBF
     ultimo = None
     for enc in ("cp850", "latin-1"):
@@ -258,22 +264,26 @@ def leer_dbf(ruta):
             headers = [_trama_desde_dbf(f) for f in tabla.fields]
             nombres = [f.name for f in tabla.fields]
             datos = [[rec.get(n) for n in nombres] for rec in tabla]
-            return headers, datos
+            break
         except UnicodeDecodeError as e:
             ultimo = e
-    tabla = DBF(ruta, encoding="latin-1", load=True, char_decode_errors="replace")
-    headers = [_trama_desde_dbf(f) for f in tabla.fields]
-    nombres = [f.name for f in tabla.fields]
-    datos = [[rec.get(n) for n in nombres] for rec in tabla]
+    else:
+        tabla = DBF(ruta, encoding="latin-1", load=True, char_decode_errors="replace")
+        headers = [_trama_desde_dbf(f) for f in tabla.fields]
+        nombres = [f.name for f in tabla.fields]
+        datos = [[rec.get(n) for n in nombres] for rec in tabla]
+    if con_filas:
+        # Número de registro activo (los borrados no se cuentan).
+        return headers, datos, list(range(1, len(datos) + 1))
     return headers, datos
 
 
-def leer_entrada(ruta):
+def leer_entrada(ruta, con_filas=False):
     ext = os.path.splitext(ruta)[1].lower()
     if ext == ".dbf":
-        return leer_dbf(ruta)
+        return leer_dbf(ruta, con_filas)
     if ext in (".xlsx", ".xlsm"):
-        return leer_xlsx(ruta)
+        return leer_xlsx(ruta, con_filas)
     raise ValueError("La entrada debe ser .dbf o .xlsx")
 
 
@@ -339,18 +349,22 @@ def procesar(tipo, periodo, fecha_label, entradas, umbral, limpiar_horas_obs):
     reordenado = False
 
     for ruta in rutas:
-        headers, datos = leer_entrada(ruta)
+        headers, datos, numeros = leer_entrada(ruta, con_filas=True)
         info_i = resolver_encabezados(headers, trama, umbral)
         col_de = {}
         for k, nm in enumerate(info_i["ent"]):
             dn = info_i["resuelto"].get(nm)
             if dn is not None and dn not in col_de:
                 col_de[dn] = k
-        for row in datos:
+        archivo = os.path.basename(str(ruta))
+        for row, nro in zip(datos, numeros):
             d = {}
             for dn in dicc:
                 ci = col_de.get(dn)
                 d[dn] = row[ci] if (ci is not None and ci < len(row)) else None
+            # Origen del registro: sobrevive a RE024, que elimina filas, y a la
+            # combinación de varios archivos. No se escribe en la salida.
+            d["_ARCHIVO"], d["_FILA"] = archivo, nro
             filas.append(d)
         # Consolida los hallazgos de encabezado de todos los archivos.
         faltantes_set.update(info_i["faltantes"])
@@ -480,6 +494,7 @@ def procesar(tipo, periodo, fecha_label, entradas, umbral, limpiar_horas_obs):
         errs = _reglas_registro(tipo, d, i, ilegibles, msg, per_y, per_m, hoy)
         errs.sort(key=lambda x: x[0])
         d["OBSERVACIONES"] = ", ".join(m for _, m, _ in errs)
+        d["_REGLAS"] = [num for num, _, _ in errs]    # para la devolución
         for num, m, campos in errs:
             total_reg += 1
             e = agg.get(num)

@@ -10,15 +10,18 @@ Uso:
       [--fecha-procesamiento dd/mm/aaaa] \
       [--verificar esperado.xlsx] \
       [--fuzzy 0.85] \
-      [--conservar-horas-obs]      (solo emergencias)
+      [--conservar-horas-obs]      (solo emergencias) \
+      [--devolucion]               (zip con un .xlsx por establecimiento)
 """
 import argparse
 import datetime as dt
 import re
+from pathlib import Path
 
 from validador_seem.core import (
     CONFIG, procesar, escribir_salida, verificar, _parse_fecha,
 )
+from validador_seem.devolucion import generar_devolucion
 
 
 def _fecha_arg(s):
@@ -46,6 +49,9 @@ def main():
                     help="Umbral de asunción de campos (0-1). Por defecto 0.85.")
     ap.add_argument("--conservar-horas-obs", action="store_true",
                     help="(emergencias) No vaciar la hora acompañante en RE008.")
+    ap.add_argument("--devolucion", action="store_true",
+                    help="Escribe además un .zip con un .xlsx por establecimiento "
+                         "con sus registros observados.")
     a = ap.parse_args()
 
     if not re.fullmatch(r"\d{6}", str(a.periodo)):
@@ -68,6 +74,16 @@ def main():
         print(f"  - {n}: {c}")
     print(f"Ajustes: {resumen['detalle_ajustes'] or ['(ninguno)']}")
     print(f"Guardado en: {salida}")
+
+    if a.devolucion:
+        ruta_zip = Path(salida).with_name(f"{Path(salida).stem}_devolucion.zip")
+        dev = generar_devolucion(a.tipo, a.periodo, trama, dicc, filas, resumen,
+                                 ruta_zip)
+        if dev is None:
+            print("Devolución: ningún registro observado, no se generó el .zip.")
+        else:
+            print(f"Devolución: {dev['establecimientos']} establecimiento(s), "
+                  f"{dev['registros_observados']} registro(s) observados -> {ruta_zip}")
 
     if a.verificar:
         difs, cosm = verificar(salida, a.verificar)
