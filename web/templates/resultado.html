@@ -44,6 +44,29 @@
     </div>
   {% endif %}
 
+  {% if resumen.lecturas_dbf %}
+  <h2>Lectura del .dbf</h2>
+  <p class="sub">Los .dbf se leen con el lector propio del conversor, que detecta la
+    página de códigos por archivo. Sus hallazgos no bloquean la validación: se
+    informan aquí.</p>
+  {% for l in resumen.lecturas_dbf %}
+  <div class="lectura {{ 'fail' if l.graves else 'ok' }}">
+    <strong>{{ l.archivo }}</strong> · {{ l.registros }} registros ·
+    codificación <strong>{{ l.codificacion }}</strong>
+    <small class="nota">{{ l.como }}</small>
+    {% if l.graves %}
+      <p><strong>{{ l.graves|length }} hallazgo(s) grave(s):</strong></p>
+      <ul class="lista">{% for g in l.graves %}<li>{{ g }}</li>{% endfor %}</ul>
+    {% endif %}
+    {% if l.advertencias %}
+      <details><summary>{{ l.advertencias|length }} advertencia(s)</summary>
+        <ul class="lista">{% for a in l.advertencias %}<li>{{ a }}</li>{% endfor %}</ul>
+      </details>
+    {% endif %}
+  </div>
+  {% endfor %}
+  {% endif %}
+
   {% if resumen.conteo_registro %}
   <h2>Detalle de errores de registro</h2>
   <table class="tabla">

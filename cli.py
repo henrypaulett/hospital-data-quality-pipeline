@@ -16,11 +16,13 @@ Uso:
 import argparse
 import datetime as dt
 import re
+import sys
 from pathlib import Path
 
 from validador_seem.core import (
     CONFIG, procesar, escribir_salida, verificar, _parse_fecha,
 )
+from validador_seem.dbf import ErrorDBF
 from validador_seem.devolucion import generar_devolucion
 
 
@@ -60,11 +62,22 @@ def main():
     fecha_label = a.fecha_procesamiento or dt.datetime.combine(dt.date.today(), dt.time())
     salida = a.output or f"{a.periodo}_{a.tipo.upper()}_Output.xlsx"
 
-    trama, dicc, filas, resumen, campos_fecha = procesar(
-        a.tipo, a.periodo, fecha_label, a.input, a.fuzzy,
-        limpiar_horas_obs=not a.conservar_horas_obs)
+    try:
+        trama, dicc, filas, resumen, campos_fecha = procesar(
+            a.tipo, a.periodo, fecha_label, a.input, a.fuzzy,
+            limpiar_horas_obs=not a.conservar_horas_obs)
+    except ErrorDBF as e:
+        print(f"\nDETENIDO: no se pudo leer un .dbf: {e}\n", file=sys.stderr)
+        sys.exit(1)
     escribir_salida(salida, trama, dicc, filas, resumen, campos_fecha)
 
+    for l in resumen["lecturas_dbf"]:
+        print(f"=== LECTURA {l['archivo']} ===")
+        print(f"  {l['registros']} registros | codificacion {l['codificacion']}: {l['como']}")
+        for g in l["graves"]:
+            print(f"  GRAVE        {g}")
+        for adv in l["advertencias"]:
+            print(f"  advertencia  {adv}")
     print("=== RESUMEN ===")
     print(f"Tipo: {a.tipo} | Periodo: {resumen['periodo']} | Fecha proc: {fecha_label.date()}")
     print(f"Total errores de registro: {resumen['total_registro']}")

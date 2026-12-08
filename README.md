@@ -56,11 +56,13 @@ python -m validador_seem.dbf volcado demo.dbf                         # volcado 
 ## Tests
 
 ```bash
-pip install pytest
+pip install -r requirements-dev.txt
 pytest -v
-python scripts/prueba_lector.py
-python scripts/prueba_escritor.py
 ```
+
+`requirements-dev.txt` agrega `pytest` y `dbfread`, que los tests usan como
+oráculo independiente del lector `.dbf`. La herramienta en sí solo necesita
+Flask y openpyxl.
 
 ## Licencia
 

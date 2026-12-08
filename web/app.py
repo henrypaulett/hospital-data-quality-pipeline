@@ -217,10 +217,22 @@ def procesar_web():
                                  OUTPUT_DIR / dev_name)
         if dev is None:
             dev_name = None
+    except dbf.ErrorDBF as e:
+        # Un .dbf ilegible detiene la validación con su motivo: no se valida
+        # texto decodificado a medias.
+        _limpiar_trabajo(*base_paths, esperado_path)
+        motivo = str(e)
+        for p, b in zip(base_paths, bases):
+            motivo = motivo.replace(p.name, b.filename)
+        flash(f"No se pudo leer un .dbf: {motivo}")
+        return redirect(url_for("index"))
     except Exception as e:  # noqa: BLE001
         _limpiar_trabajo(*base_paths, esperado_path)
         flash(f"Ocurrió un error al procesar: {e}")
         return redirect(url_for("index"))
+
+    for lectura in resumen.get("lecturas_dbf", []):
+        lectura["archivo"] = _nombre_visible(lectura["archivo"])
 
     # -- verificación opcional --
     verif = None
