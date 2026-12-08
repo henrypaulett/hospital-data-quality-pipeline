@@ -1,9 +1,10 @@
 """Conversor nativo .dbf <-> .xlsx del validador SEEM.
 
-Modulo autonomo: no importa nada de `core.py`, `cli.py` ni `web/app.py`, y
-ninguno de ellos lo importa. Se usa ANTES del validador (para convertir las
-bases que llegan en .dbf) y DESPUES (para escribir el consolidado que recibe
-el organismo central).
+Modulo autonomo: no importa nada del resto del paquete. Es la unica fuente
+de verdad del esquema (el diccionario de trama) y el unico lector .dbf: el
+validador (`core.py`) lee las bases con `leer_dbf()` y deriva sus tramas de
+este diccionario, y la interfaz web lo usa para convertir. Sirve tambien para
+escribir el consolidado que recibe el organismo central.
 
 Cero red. Biblioteca estandar mas `openpyxl`.
 

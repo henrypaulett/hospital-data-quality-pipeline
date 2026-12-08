@@ -8,8 +8,10 @@ correspondiente en el orden AJUSTES -> CORRECCIONES DE FORMATO -> CORRECCIONES
 DE REGISTRO, y produce un .xlsx con la base marcada (hoja 'Sheet1', columna
 OBSERVACIONES) y una hoja 'Validacion' con el resumen de correcciones.
 
-El diccionario de datos (trama) y las reglas están INCORPORADOS en este código
-(no se cargan de archivos externos). Si cambian oficialmente, se editan aquí.
+El diccionario de datos (trama) y las reglas están INCORPORADOS en el código
+(no se cargan de archivos externos). Las tramas se derivan del diccionario de
+`dbf.py`, que es la única fuente de verdad del esquema; los .dbf se leen con el
+lector propio de ese mismo módulo.
 El usuario solo aporta la base (.dbf/.xlsx) y los parámetros por línea de comando.
 
 Uso:
@@ -36,40 +38,24 @@ import datetime as dt
 import os
 import re
 from difflib import SequenceMatcher
+from pathlib import Path
 
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 
+from . import dbf
+
 # =========================================================================== #
 # TRAMAS (diccionarios de datos) — encabezados "NOMBRE,TIPO[,LEN[,DEC]]"
 # =========================================================================== #
-TRAMA_EMERGENCIAS = [
-    "RENIPRESS,C,10", "E_UBIG,C,6", "COD_DISA,C,2", "COD_RED,C,2", "COD_MRED,C,2",
-    "FECATE,D", "HORATE,C,5", "NUMHC,C,15", "DOC_IDEN,C,11", "ETNIA,C,2",
-    "FINANCIA,C,2", "SEXO,C,1", "EDAD,N,20,0", "TIPOEDAD,C,1", "NOMB,C,50",
-    "APELL,C,50", "DIRECC,C,100", "UBIG_RESHA,C,6", "UBIG_PROCE,C,6",
-    "ACOMPANA,C,50", "ADOC_IDEN,C,11", "MOTATEN,C,2", "SITOCURREN,C,6", "UPS,C,6",
-    "CODDIAG1,C,5", "TIPDIAG1,C,1", "CODDIAG2,C,5", "TIPDIAG2,C,1", "CODDIAG3,C,5",
-    "TIPDIAG3,C,1", "CODDIAG4,C,5", "TIPDIAG4,C,1", "CODCPT1,C,5", "CODCPT2,C,5",
-    "CODCPT3,C,5", "CODCPT4,C,5", "CONDICION,C,1", "FECEGR,D", "HOREGR,C,5",
-    "DESTINO,C,2", "DES_EESS,C,10", "DES_UPS,C,6", "CODPSAL,C,11", "OBSERV,N,20,0",
-    "OFECING,D", "OHORING,C,5", "OFECEGR,D", "OHOREGR,C,5", "TOTALEST,N,20,0",
-    "OCAMA,C,10", "OCODPSAL,C,11", "OCODDIAG1,C,5", "OCODDIAG2,C,5", "FECHAREG,D",
-    "ESTADO,N,20,0", "PRIORIDAD,C,1", "FORM_ING,C,1",
-]
+# Antes eran listas escritas a mano que declaraban todos los numéricos como
+# N,20,0 y las fechas sin longitud (18 encabezados en desacuerdo con el
+# diccionario oficial). Ahora salen del diccionario de dbf.py: un solo esquema.
+TRAMA_EMERGENCIAS = dbf.encabezados_tramados(
+    [c.nombre for c in dbf.DICC_EMERGENCIAS], "emergencias")
 
-TRAMA_EGRESOS = [
-    "RENIPRESS,C,10", "E_UBIG,C,6", "E_CDPTO,C,2", "E_CPROV,C,2", "E_CDIST,C,2",
-    "COD_DISA,C,2", "COD_RED,C,2", "COD_MRED,C,2", "NUMHC,C,15", "NOMB,C,50",
-    "APELL,C,50", "DOC_IDEN,C,11", "ETNIA,C,2", "SEXO,C,1", "EDAD,N,20,0",
-    "TIPOEDAD,C,1", "UBIGEO,C,6", "CDPTO,C,2", "CPROV,C,2", "CDIST,C,2",
-    "FECING,D", "FECEGR,D", "TOTALEST,N,20,0", "UPS,C,6", "CONDICION,C,1",
-    "FINANCIA,C,2", "CODDIAG1,C,5", "CODDIAG2,C,5", "CODDIAG3,C,5", "CODDIAG4,C,5",
-    "CEMORB1,C,5", "CEMORB2,C,5", "CODCPT1,C,5", "CODCPT2,C,5", "CODCPT3,C,5",
-    "CODCPT4,C,5", "ESTADIO,C,1", "VALOR_T,C,3", "VALOR_N,C,3", "VALOR_M,C,3",
-    "TRATAMIEN,C,3", "PROF_PARTO,C,2", "FEC_PARTO,D", "RNVIVO,N,20,0",
-    "RNMUERTO,N,20,0", "CODPSAL,C,11", "FECHAREG,D", "ESTADO,N,20,0",
-]
+TRAMA_EGRESOS = dbf.encabezados_tramados(
+    [c.nombre for c in dbf.DICC_EGRESOS], "egresos")
 
 # =========================================================================== #
 # MENSAJES (textos exactos por trama). {campos} se reemplaza con la lista.
@@ -245,46 +231,49 @@ def leer_xlsx(ruta, con_filas=False):
     return [str(h) for h in headers], datos
 
 
-def _trama_desde_dbf(field):
-    t = field.type
-    if t in ("D", "T"):
-        return f"{field.name},D"
-    if t in ("N", "F"):
-        return f"{field.name},N,{field.length},{getattr(field, 'decimal_count', 0) or 0}"
-    return f"{field.name},{t},{field.length}"
+def leer_dbf(ruta, con_filas=False, trama=None):
+    """Lee un .dbf con el lector propio de `dbf.py`.
 
-
-def leer_dbf(ruta, con_filas=False):
-    from dbfread import DBF
-    ultimo = None
-    for enc in ("cp850", "latin-1"):
-        try:
-            tabla = DBF(ruta, encoding=enc, load=True, char_decode_errors="strict")
-            _ = list(tabla)
-            headers = [_trama_desde_dbf(f) for f in tabla.fields]
-            nombres = [f.name for f in tabla.fields]
-            datos = [[rec.get(n) for n in nombres] for rec in tabla]
-            break
-        except UnicodeDecodeError as e:
-            ultimo = e
-    else:
-        tabla = DBF(ruta, encoding="latin-1", load=True, char_decode_errors="replace")
-        headers = [_trama_desde_dbf(f) for f in tabla.fields]
-        nombres = [f.name for f in tabla.fields]
-        datos = [[rec.get(n) for n in nombres] for rec in tabla]
+    Detecta la página de códigos por archivo y falla de forma ruidosa
+    (`dbf.ErrorDBF`) si el archivo es ilegible: nunca valida texto
+    decodificado a medias. Devuelve también el reporte de lectura, cuyos
+    hallazgos se muestran junto al resultado de la validación.
+    """
+    nombres, datos, rep = dbf.leer_dbf(Path(ruta), trama=trama)
+    numeros = list(range(1, len(datos) + 1))    # registro activo
     if con_filas:
-        # Número de registro activo (los borrados no se cuentan).
-        return headers, datos, list(range(1, len(datos) + 1))
-    return headers, datos
+        return nombres, datos, numeros, rep
+    return nombres, datos
 
 
-def leer_entrada(ruta, con_filas=False):
+def leer_entrada(ruta, con_filas=False, trama=None):
+    """Con `con_filas` devuelve (headers, datos, numeros, reporte); el reporte
+    es None para .xlsx."""
     ext = os.path.splitext(ruta)[1].lower()
     if ext == ".dbf":
-        return leer_dbf(ruta, con_filas)
+        return leer_dbf(ruta, con_filas, trama)
     if ext in (".xlsx", ".xlsm"):
-        return leer_xlsx(ruta, con_filas)
+        if con_filas:
+            return (*leer_xlsx(ruta, True), None)
+        return leer_xlsx(ruta)
     raise ValueError("La entrada debe ser .dbf o .xlsx")
+
+
+def _lectura_dbf(archivo, rep):
+    """Resumen de la lectura de un .dbf para mostrar con la validación. Solo
+    nombres de campo y conteos, como todo reporte del conversor."""
+    def textos(sev):
+        return [f"[{h.codigo}] {h.campo}: {h.detalle}" if h.campo != "-"
+                else f"[{h.codigo}] {h.detalle}"
+                for h in rep.hallazgos if h.severidad == sev]
+    return {
+        "archivo": archivo,
+        "registros": rep.n_registros_leidos,
+        "codificacion": rep.codificacion,
+        "como": rep.como_codificacion,
+        "graves": textos("grave"),
+        "advertencias": textos("advertencia"),
+    }
 
 
 # =========================================================================== #
@@ -347,9 +336,12 @@ def procesar(tipo, periodo, fecha_label, entradas, umbral, limpiar_horas_obs):
     faltantes_set = set()
     sobrantes, no_coinciden, asunciones = [], [], []
     reordenado = False
+    lecturas_dbf = []
 
     for ruta in rutas:
-        headers, datos, numeros = leer_entrada(ruta, con_filas=True)
+        # La trama la elige el usuario: el lector no tiene que adivinarla.
+        headers, datos, numeros, rep_dbf = leer_entrada(ruta, con_filas=True,
+                                                        trama=tipo)
         info_i = resolver_encabezados(headers, trama, umbral)
         col_de = {}
         for k, nm in enumerate(info_i["ent"]):
@@ -357,6 +349,10 @@ def procesar(tipo, periodo, fecha_label, entradas, umbral, limpiar_horas_obs):
             if dn is not None and dn not in col_de:
                 col_de[dn] = k
         archivo = os.path.basename(str(ruta))
+        if rep_dbf is not None:
+            # La compuerta estructural advierte y no bloquea: se valida
+            # igual y los hallazgos de la lectura viajan con el resultado.
+            lecturas_dbf.append(_lectura_dbf(archivo, rep_dbf))
         for row, nro in zip(datos, numeros):
             d = {}
             for dn in dicc:
@@ -533,6 +529,7 @@ def procesar(tipo, periodo, fecha_label, entradas, umbral, limpiar_horas_obs):
         "detalle_formato": formato,
         "detalle_ajustes": [t for _, t in ajustes_ordenados],
         "asunciones": info["asunciones"],
+        "lecturas_dbf": lecturas_dbf,
     }
     return trama, dicc, filas, resumen, campos_fecha
 
