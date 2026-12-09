@@ -12,8 +12,8 @@ propios en cada hospital.
 Antes de esta herramienta, la conversión `.xlsx → .dbf` dependía de un
 conversor web genérico de terceros. Tenía tres problemas:
 
-- **Perdía registros sin avisar.** Un archivo que debía pesar 15–16 MB salía
-  en 6 MB.
+- **Perdía registros sin avisar.** Un archivo podía salir con menos de la
+  mitad del tamaño esperado, sin ningún error.
 - **Corrompía los códigos de establecimiento.** Los leía como números y
   perdía los ceros a la izquierda.
 - **Obligaba a subir bases completas con datos personales de salud a un

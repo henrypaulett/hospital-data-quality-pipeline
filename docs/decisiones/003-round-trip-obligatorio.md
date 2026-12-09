@@ -6,12 +6,12 @@
 ## Contexto
 
 El `.dbf` de entrega es el artefacto final del proceso y el único que el
-receptor carga tal cual. Era también **el único que nadie verificaba**:
-abrirlo requería un FoxPro portable, y no se hacía.
+receptor carga tal cual. Suele ser también **el único que nadie verifica**:
+abrirlo requiere un FoxPro portable.
 
-Ya había fallado así. Una conversión reescribió un campo DateTime (`T`,
-binario) como fecha (`D`, texto) y **vació la columna entera**. Lo detectó el
-receptor, no quien entregaba.
+El riesgo no es teórico. Una conversión que reescribe un campo DateTime (`T`,
+binario) como fecha (`D`, texto) **vacía la columna entera**, y sin
+verificación lo descubre el receptor, no quien entrega.
 
 ## Decisión
 
@@ -51,7 +51,7 @@ offset.
   pero un valor equivocado de igual longitud pasa. Escribir y verificar
   completo un archivo de 30.000 filas (15,5 MB) toma unos 14 segundos en un
   equipo común: es un costo aceptable para una entrega mensual.
-- **Confiar en que el receptor avise.** Es lo que pasaba.
+- **Confiar en que el receptor avise.** Es lo que pasa cuando no se verifica.
 
 ## Consecuencias
 

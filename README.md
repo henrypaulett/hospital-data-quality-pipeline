@@ -15,8 +15,8 @@ correcciones con bitácora, con interfaz web local.
 Every month, eleven healthcare facilities send their hospital discharge and
 emergency records to a regional office, which validates them and delivers
 them to three recipients, one of them the Ministry of Health in dBASE `.dbf`
-format. This repository is a public, anonymized version of the tooling I
-built for that process.
+format. This repository is my own implementation of tooling for that
+process, built and tested on synthetic data only.
 
 - **Native `.dbf` reader and writer.** No third-party parser and no external
   converter. Each file gets its own codepage detection (cp850 vs cp1252),
@@ -28,8 +28,8 @@ built for that process.
   the blind spot of a symmetric reader/writer bug.
 - **No silent truncation.** An identifier that does not fit is written empty,
   with a record of it: a truncated ID is a valid ID pointing to someone else.
-- **A documented incident.** A detection rule that looked airtight failed in
-  production and was replaced by a statistical criterion.
+- **A documented design correction.** A detection rule that looked airtight
+  flagged a healthy file as corrupt and was replaced by a statistical criterion.
 - **Rule-based validator** with per-facility return packages, so each
   facility receives only its own flagged rows, and a **reintegration step**
   that applies their corrections cell by cell, with an audit log of every
@@ -125,10 +125,9 @@ con el contexto, las alternativas descartadas y los tests que la verifican.
   disponibles ocultan la cabecera, que es donde estaban los errores reales.
   `dbfread` quedó, pero solo como oráculo independiente en los tests.
 - **[002 — Página de códigos detectada por archivo.](docs/decisiones/002-pagina-de-codigos-por-archivo.md)**
-  15 de 19 bases declaraban cp1252 y 4 no declaraban ninguna; un mismo
-  hospital usaba cp1252 en una trama y cp850 en la otra, según el módulo que
-  exportaba. Nunca `latin-1` y
-  nunca reemplazo silencioso.
+  Casi ningún sistema de origen la declara, y un mismo establecimiento puede
+  usar cp1252 en una trama y cp850 en la otra, según el módulo que exporta.
+  Nunca `latin-1` y nunca reemplazo silencioso.
 - **[003 — Round-trip obligatorio.](docs/decisiones/003-round-trip-obligatorio.md)**
   El `.dbf` escrito se relee y se compara celda por celda; si no coincide, se
   borra. Para su punto ciego, un error simétrico de escritor y lector, hay un
@@ -139,16 +138,16 @@ con el contexto, las alternativas descartadas y los tests que la verifican.
   En un formato de ancho fijo, un valor que no cabe no da error: da un valor
   equivocado. Los identificadores y los números que no caben se escriben
   vacíos, con constancia.
-- **[005 — La corrección de octubre.](docs/decisiones/005-correccion-de-octubre.md)**
-  Una regla de detección de encoding mixto que "no podía fallar" marcó como
-  grave una base sana de 12.022 registros por un solo byte. Se reemplazó por
+- **[005 — De una regla sintáctica a un criterio estadístico.](docs/decisiones/005-regla-sintactica-a-criterio-estadistico.md)**
+  Una regla de detección de encoding mixto que "no podía fallar" marcaba como
+  grave una base sana por un solo byte. Se reemplazó por
   un criterio estadístico: la tasa de caracteres que ninguna página explica.
 - **[006 — Reglas en el código, no en YAML.](docs/decisiones/006-reglas-en-codigo.md)**
   Las reglas cruzan campos y dependen del orden; en YAML habría que inventar
   un lenguaje de expresiones. Una regla es una función, un test y un commit.
 - **[007 — Una sola fuente de verdad.](docs/decisiones/007-una-sola-fuente-de-verdad.md)**
   El validador tenía su propio lector, que decodificaba `Ñ` como `Ð` sin
-  avisar, y su propio esquema, con 18 encabezados en desacuerdo con el
+  avisar, y su propio esquema, con encabezados en desacuerdo con el
   diccionario oficial. Ahora hay un solo lector y un solo esquema.
 - **[008 — Privacidad desde el diseño.](docs/decisiones/008-privacidad-desde-el-diseno.md)**
   Datos y establecimientos ficticios, sin red, nada se conserva en el
@@ -240,8 +239,8 @@ necesita Flask y openpyxl.
 ## Cómo se construyó
 
 El diseño, las decisiones de dominio y la validación de cada entrega son míos;
-salen de haber operado este proceso mes a mes. La implementación de esta versión
-pública fue asistida por IA (Claude) y se incorporó por partes, cada una
+salen de haber operado este proceso mes a mes. La implementación
+fue asistida por IA (Claude) y se incorporó por partes, cada una
 revisada y aprobada mediante un pull request. El historial de commits lo
 refleja.
 

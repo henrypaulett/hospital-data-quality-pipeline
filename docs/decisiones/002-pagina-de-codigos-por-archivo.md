@@ -9,15 +9,15 @@ dos: **cp850** (DOS) y **cp1252** (Windows). La `Ñ` es `0xA5` en cp850 y
 `0xD1` en cp1252. Leer con la página equivocada no da error: da un apellido
 con `¥` o con `Ð` que parece un apellido.
 
-El formato reserva el byte 29 de la cabecera para declarar la página. En un
-inventario de 19 bases de un mismo mes:
+El formato reserva el byte 29 de la cabecera para declarar la página. En la
+práctica:
 
-- 15 declaraban el byte 29, siempre como cp1252.
-- 4 no lo declaraban; al menos las de un hospital estaban en cp850.
-- **Un mismo hospital enviaba una trama en cp1252 declarada y la otra en
-  cp850 sin declarar:** la página depende del módulo que exporta, no del
-  establecimiento.
-- Un archivo declaraba una página con contenido mixto.
+- Muchas bases lo declaran, normalmente como cp1252.
+- Otras no lo declaran, y algunas de esas están en cp850.
+- **Un mismo establecimiento puede enviar una trama en cp1252 declarada y la
+  otra en cp850 sin declarar:** la página depende del módulo que exporta, no
+  del establecimiento.
+- Un archivo puede declarar una página y traer contenido mixto.
 
 ## Decisión
 
@@ -44,11 +44,12 @@ que no tiene reemplazo **detiene** el proceso.
 
 ## Alternativas descartadas
 
-- **Una página global para todo.** Falla con el hospital que usa dos.
-- **Agrupar por establecimiento.** Era la hipótesis inicial y el inventario
-  la desmintió.
+- **Una página global para todo.** Falla con un establecimiento que usa dos.
+- **Agrupar por establecimiento.** Era la hipótesis inicial, y la desmiente
+  el mismo caso.
 - **Bytes testigo** ("si aparece `0xD1`, es cp1252"). Ver
-  [005](005-correccion-de-octubre.md): esa regla falló en producción.
+  [005](005-regla-sintactica-a-criterio-estadistico.md): esa regla marca como
+  grave un archivo sano.
 
 ## Consecuencias
 

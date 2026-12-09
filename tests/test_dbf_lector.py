@@ -54,7 +54,7 @@ def test_declaracion_contradicha_por_el_contenido(tmp_path):
 
 
 def test_un_caracter_raro_aislado_no_es_encoding_mixto(tmp_path):
-    """La corrección de octubre: 0xD1 es 'Ð' en cp850, raro pero legal. Un
+    """Decisión 005: 0xD1 es 'Ð' en cp850, raro pero legal. Un
     archivo cp850 sano con un solo 0xD1 no debe marcarse como mixto."""
     filas = [fila("egresos", APELL="PEÑA QUIÑONES") for _ in range(50)]
     filas.append(fila("egresos", APELL="ÐIAZ"))             # una celda mal tecleada
