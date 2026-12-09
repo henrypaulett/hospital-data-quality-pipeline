@@ -8,6 +8,8 @@ correcciones con bitácora, con interfaz web local.
 [![tests](https://github.com/henrypaulett/hospital-data-quality-pipeline/actions/workflows/tests.yml/badge.svg)](https://github.com/henrypaulett/hospital-data-quality-pipeline/actions/workflows/tests.yml)
 &nbsp;Python 3.10–3.13 · Solo datos sintéticos · Todos los derechos reservados
 
+<img src="docs/img/demo.gif" alt="Recorrido de 30 segundos: se genera una base sintética, se escribe el .dbf con round-trip verificado y se valida con devolución por establecimiento" width="600">
+
 ---
 
 ## Summary (English)
@@ -34,6 +36,10 @@ process, built and tested on synthetic data only.
   facility receives only its own flagged rows, and a **reintegration step**
   that applies their corrections cell by cell, with an audit log of every
   change, then re-validates.
+
+Measured on synthetic data (2-vCPU VM): a 30,000-row file is written to `.dbf`
+(15.5 MB) with full cell-by-cell round-trip verification in about 15 s, and
+validated with per-facility return packages in about 27 s.
 
 Flask web UI, CLI, 105 tests, CI on Python 3.10–3.13. Design decisions are
 written up in [`docs/decisiones/`](docs/decisiones/) (Spanish).
@@ -112,6 +118,24 @@ python -m validador_seem.dbf volcado demo.dbf            # volcado hexadecimal a
 python cli.py --tipo emergencias --periodo 202507 --input demo.dbf --devolucion
 python -m validador_seem.reincorporacion --tipo emergencias --periodo 202507 \
     --consolidado consolidado.xlsx --correccion hospital_b_corregido.xlsx --origen "correo"
+```
+
+## Rendimiento
+
+Medido con el generador sintético en una máquina virtual de 2 núcleos, sobre una
+base de emergencias de 30.000 registros (semilla 42):
+
+| Paso | Resultado |
+|---|---|
+| Escribir el `.dbf` de entrega, con verificación round-trip celda por celda | 15,5 MB en ~15 s |
+| Validar la base y armar la devolución por establecimiento | ~27 s |
+
+Para reproducirlo:
+
+```bash
+python -m validador_seem.sintetico --tipo emergencias --periodo 202507 --filas 30000 --salida bench.xlsx
+python -m validador_seem.dbf escribir bench.xlsx
+python cli.py --tipo emergencias --periodo 202507 --input bench.dbf --devolucion
 ```
 
 ## Decisiones de ingeniería
