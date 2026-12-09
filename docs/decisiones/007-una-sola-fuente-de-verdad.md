@@ -13,10 +13,8 @@ conversor, quedaron conviviendo dos descripciones del mismo formato:
   Un `.dbf` en cp1252 sin declarar se decodificaba sin error como cp850, y el
   validador trabajaba con `PEÐA QUIÐONES`.
 - **Dos esquemas.** `core.py` tenía sus propias listas de encabezados, que
-  declaraban todos los numéricos como `N,20,0` y las fechas sin longitud. Eran
-  **18 encabezados en desacuerdo con el diccionario oficial**, 9 por trama.
-  Una hipótesis nunca confirmada es que se copiaron de la base de un
-  establecimiento y no del diccionario.
+  declaraban todos los numéricos como `N,20,0` y las fechas sin longitud:
+  **encabezados en desacuerdo con el diccionario oficial** en las dos tramas.
 
 ## Decisión
 
@@ -28,8 +26,8 @@ conversor, quedaron conviviendo dos descripciones del mismo formato:
   Es coherente con la decisión de que la compuerta estructural advierte y no
   bloquea, porque los establecimientos no pueden cambiar sus sistemas con la
   rapidez que exigiría un bloqueo.
-- Las tramas del validador **se derivan del diccionario** de `dbf.py`. Los 18
-  encabezados pasan a su ancho oficial: `EDAD,N,20,0` → `EDAD,N,3,0`,
+- Las tramas del validador **se derivan del diccionario** de `dbf.py`. Los
+  encabezados en desacuerdo pasan a su ancho oficial: `EDAD,N,20,0` → `EDAD,N,3,0`,
   `FECATE,D` → `FECATE,D,8`.
 
 ## Consecuencias

@@ -1,6 +1,6 @@
-# 005 — La corrección de octubre: de una regla sintáctica a un criterio estadístico
+# 005 — De una regla sintáctica a un criterio estadístico
 
-**Estado:** vigente · **Tipo:** relato de incidente · **Código:**
+**Estado:** vigente · **Tipo:** corrección de diseño · **Código:**
 `validador_seem/dbf.py`, `resolver_codificacion()`
 
 ## Qué se creía
@@ -13,14 +13,13 @@ bases crudas) se usaba una regla que parecía sólida:
 > que se lee como cp850 trae `0xD1`, ese byte solo puede ser una `Ñ` de
 > cp1252: el archivo mezcla páginas.
 
-## Qué pasó
+## Dónde falla
 
-Una base de emergencias de **12.022 registros** se marcó como **encoding
-mixto, hallazgo grave**, por traer **un solo** `0xD1`.
-
-Al revisarla, la tasa real era de **3 caracteres anómalos sobre 1.674 bytes
-altos: 0,18 %**. Eran tres celdas con un carácter mal tecleado en origen. El
-archivo estaba sano.
+Una base de emergencias sana, de miles de registros, queda marcada como
+**encoding mixto, hallazgo grave** si trae **un solo** `0xD1`: basta un
+puñado de celdas con un carácter mal tecleado en origen. La tasa de
+caracteres anómalos sobre los bytes altos queda muy por debajo del 1 %, y el
+archivo está sano.
 
 ## Por qué la regla era falsa
 
@@ -62,9 +61,9 @@ contrario.
   contra el idioma. El formato no sabe castellano.
 - Un hallazgo grave con un solo caso de evidencia es una señal para revisar el
   criterio antes que el archivo.
-- El mismo día apareció un segundo defecto del mismo tipo: un establecimiento
-  envía su código sin ceros a la izquierda, y compararlo en crudo contra el
-  registro lo convertía en "base de otra jurisdicción". Ahora se normaliza a
+- Hay un segundo defecto del mismo tipo: un establecimiento que envía su
+  código sin ceros a la izquierda, comparado en crudo contra el registro, se
+  convierte en "base de otra jurisdicción". Ahora se normaliza a
   10 dígitos **antes** de comparar, no solo antes de escribir.
 
 ## Cómo se verifica

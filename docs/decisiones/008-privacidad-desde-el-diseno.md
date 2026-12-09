@@ -5,11 +5,10 @@
 
 ## Contexto
 
-La herramienta original procesa datos personales de salud: nombres,
+Una herramienta como esta procesa datos personales de salud: nombres,
 documentos, direcciones y diagnósticos. En Perú son **datos sensibles** bajo
-la Ley N° 29733, con el régimen más estricto. Este repositorio es una versión
-pública de ese trabajo, así que tiene que poder demostrarse, probarse y
-desplegarse sin que exista ningún camino por el que un dato real llegue al
+la Ley N° 29733, con el régimen más estricto. Por eso este repositorio tiene
+que poder demostrarse, probarse y desplegarse sin que exista ningún camino por el que un dato real llegue al
 código, al historial o a un servidor.
 
 ## Decisión
@@ -46,8 +45,8 @@ código, al historial o a un servidor.
 
 - La demo pública puede activarse con `DEMO=1`, que muestra un aviso para no
   subir datos reales.
-- Las cifras de los documentos de decisión (registros, bytes) son agregados
-  sin información de pacientes.
+- Los documentos de decisión describen los problemas del formato sin cifras
+  de bases reales.
 
 ## Cómo se verifica
 
